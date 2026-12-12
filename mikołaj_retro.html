@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moja Lista do Mikołaja v2.0</title>
+    <link rel="stylesheet" href="retro-list.css">
+</head>
+<body class="rl-page">
+
+    <div class="rl-snow-layer" aria-hidden="true"></div>
+
+    <main class="retro-list">
+        <div class="rl-window">
+            <div class="rl-titlebar">
+                <span class="rl-titlebar-text">Prezenty_Aleksa.exe</span>
+                <div class="rl-title-controls" aria-hidden="true">
+                    <span class="rl-control">_</span>
+                    <span class="rl-control">×</span>
+                </div>
+            </div>
+            <div class="rl-body">
+                <h1 class="rl-heading">LISTA DLA GWIAZDORA</h1>
+
+                <div class="rl-field">
+                    <label class="rl-label" for="rl-letter">List od Aleksa:</label>
+                    <textarea class="rl-letter" id="rl-letter" readonly rows="7">Drogi Gwiazdorze!
+
+W tym roku nie byłem zbytnio grzeczny, ale starałem się być miły i wyrozumiały. Nie liczę na wiele, ale mam nadzieję, że odwiedzisz nas w tym roku, nawet jeśli nikt Cię nie zobaczy. Poniżej przesyłam listę moich propozycji prezentów.
+
+
+Aleks</textarea>
+                </div>
+
+                <div class="rl-field">
+                    <span class="rl-label">Moje prezenty:</span>
+                    <div class="rl-grid" id="rl-grid"></div>
+                </div>
+
+                <div class="rl-footer">
+                    <div class="rl-marquee">
+                        <span>*** SYSTEM OPERACYJNY GWIAZDOR OS ***</span>
+                        <span aria-hidden="true">*** SYSTEM OPERACYJNY GWIAZDOR OS ***</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Okno szczegółów prezentu -->
+        <div class="rl-modal hidden" id="rl-modal" role="dialog" aria-modal="true" aria-labelledby="rl-modal-title">
+            <section class="rl-modal-window">
+                <header class="rl-modal-titlebar">
+                    <strong id="rl-modal-title">Szczegóły</strong>
+                    <button class="rl-modal-close" type="button" aria-label="Zamknij szczegóły">×</button>
+                </header>
+                <div class="rl-modal-content">
+                    <div class="rl-modal-images" id="rl-modal-images"></div>
+                    <div class="rl-modal-meta">
+                        <span class="rl-modal-icon" id="rl-modal-icon" aria-hidden="true"></span>
+                        <div>
+                            <h2 class="rl-modal-name" id="rl-modal-name"></h2>
+                            <div class="rl-modal-desc" id="rl-modal-desc"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Powiększenie zdjęcia -->
+        <div class="rl-zoom hidden" id="rl-zoom" role="dialog" aria-modal="true" aria-label="Powiększone zdjęcie">
+            <button class="rl-zoom-close" type="button" aria-label="Zamknij powiększenie">×</button>
+            <img class="rl-zoom-img" id="rl-zoom-img" alt="Powiększone zdjęcie prezentu">
+        </div>
+    </main>
+
+    <script src="retro-list-data.js"></script>
+    <script>
+        (() => {
+            const items = window.RETRO_GIFTS || [];
+            const grid = document.getElementById('rl-grid');
+            const modal = document.getElementById('rl-modal');
+            const modalImages = document.getElementById('rl-modal-images');
+            const modalTitle = document.getElementById('rl-modal-title');
+            const modalIcon = document.getElementById('rl-modal-icon');
+            const modalName = document.getElementById('rl-modal-name');
+            const modalDesc = document.getElementById('rl-modal-desc');
+            const zoom = document.getElementById('rl-zoom');
+            const zoomImage = document.getElementById('rl-zoom-img');
+
+            items.forEach((item, index) => {
+                const tile = document.createElement('button');
+                tile.type = 'button';
+                tile.className = 'rl-tile';
+                tile.innerHTML = `<span class="rl-tile-icon" aria-hidden="true">${item.icon}</span><span class="rl-tile-label">${item.name}</span>`;
+                tile.addEventListener('click', () => openModal(index));
+                grid.appendChild(tile);
+            });
+
+            function openModal(index) {
+                const item = items[index];
+                if (!item) return;
+
+                modalImages.replaceChildren();
+                (item.images || []).forEach((src, imageIndex) => {
+                    const image = document.createElement('img');
+                    image.className = 'rl-image';
+                    image.src = src;
+                    image.alt = `${item.name} — zdjęcie ${imageIndex + 1}`;
+                    image.tabIndex = 0;
+                    image.addEventListener('click', () => openZoom(image.src, image.alt));
+                    image.addEventListener('keydown', event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openZoom(image.src, image.alt);
+                        }
+                    });
+                    modalImages.appendChild(image);
+                });
+
+                modalTitle.textContent = item.name;
+                modalIcon.textContent = item.icon;
+                modalName.textContent = item.name;
+                modalDesc.innerHTML = item.description || '';
+                modal.classList.remove('hidden');
+                modal.querySelector('.rl-modal-close').focus();
+            }
+
+            function closeModal() {
+                modal.classList.add('hidden');
+                grid.querySelector('.rl-tile')?.focus();
+            }
+
+            function openZoom(src, alt) {
+                zoomImage.src = src;
+                zoomImage.alt = alt || 'Powiększone zdjęcie prezentu';
+                zoom.classList.remove('hidden');
+                zoom.querySelector('.rl-zoom-close').focus();
+            }
+
+            function closeZoom() {
+                if (zoom.classList.contains('hidden')) return;
+                zoom.classList.add('hidden');
+                if (!modal.classList.contains('hidden')) modal.querySelector('.rl-modal-close')?.focus();
+                else grid.querySelector('.rl-tile')?.focus();
+            }
+
+            modal.querySelector('.rl-modal-close').addEventListener('click', closeModal);
+            zoom.querySelector('.rl-zoom-close').addEventListener('click', closeZoom);
+            zoom.addEventListener('click', event => {
+                if (event.target === zoom) closeZoom();
+            });
+
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                if (!zoom.classList.contains('hidden')) closeZoom();
+                else if (!modal.classList.contains('hidden')) closeModal();
+            });
+
+            // Delikatny, losowy śnieg na stronie.
+            const snowLayer = document.querySelector('.rl-snow-layer');
+            function createSnowflake() {
+                const flake = document.createElement('span');
+                flake.className = 'rl-snowflake';
+                const size = 2 + Math.random() * 4;
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.width = `${size}px`;
+                flake.style.height = `${size}px`;
+                flake.style.opacity = String(0.35 + Math.random() * 0.55);
+                flake.style.animationDuration = `${5 + Math.random() * 7}s`;
+                flake.style.animationDelay = `${Math.random() * -8}s`;
+                snowLayer.appendChild(flake);
+                window.setTimeout(() => flake.remove(), 14000);
+            }
+            for (let index = 0; index < 26; index += 1) createSnowflake();
+            window.setInterval(createSnowflake, 380);
+        })();
+    </script>
+</body>
+</html>
